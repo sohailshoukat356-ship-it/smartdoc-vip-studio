@@ -24,7 +24,7 @@ export default function Icon() {
           letterSpacing: "-1px",
         }}
       >
-        {/* Apne brand ke initials yahan likhein (e.g. QD for QuickDoc, SD for SmartDoc) */}
+        {/* SmartDoc VIP initials */}
         SD
       </div>
     ),

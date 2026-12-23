@@ -9,7 +9,6 @@ import {
   Download,
   RefreshCw,
   CheckCircle2,
-  FileDown,
 } from "lucide-react";
 
 export default function CompressorPage() {
@@ -20,6 +19,22 @@ export default function CompressorPage() {
   const [compressedUrl, setCompressedUrl] = useState<string>("");
   const [outputName, setOutputName] = useState<string>("");
   const [processing, setProcessing] = useState<boolean>(false);
+  const [alreadyOptimized, setAlreadyOptimized] = useState<boolean>(false);
+
+  // Never hand back a "compressed" file that is not actually smaller.
+  const showResult = (blob: Blob, file: File, compressedName: string) => {
+    if (blob.size >= file.size) {
+      setAlreadyOptimized(true);
+      setCompressedSize(file.size);
+      setOutputName(file.name);
+      setCompressedUrl(URL.createObjectURL(file));
+    } else {
+      setAlreadyOptimized(false);
+      setCompressedSize(blob.size);
+      setOutputName(compressedName);
+      setCompressedUrl(URL.createObjectURL(blob));
+    }
+  };
 
   const formatBytes = (bytes: number) => {
     if (bytes === 0) return "0 KB";
@@ -33,13 +48,24 @@ export default function CompressorPage() {
   const handleImageCompress = async (file: File) => {
     setProcessing(true);
     setOriginalSize(file.size);
-    setOutputName(file.name.replace(/\.[^/.]+$/, "") + "_compressed.jpg");
+    const compressedName =
+      file.name.replace(/\.[^/.]+$/, "") + "_compressed.jpg";
 
     const img = new Image();
-    img.src = URL.createObjectURL(file);
-    await new Promise((resolve) => {
-      img.onload = resolve;
-    });
+    const objectUrl = URL.createObjectURL(file);
+    img.src = objectUrl;
+    try {
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+      });
+    } catch {
+      URL.revokeObjectURL(objectUrl);
+      setProcessing(false);
+      alert("Unable to compress this image. Please try another file.");
+      return;
+    }
+    URL.revokeObjectURL(objectUrl);
 
     // Scale down dimensions slightly for stronger compression
     const scale = quality < 0.5 ? 0.7 : quality < 0.8 ? 0.85 : 1;
@@ -49,14 +75,18 @@ export default function CompressorPage() {
 
     const ctx = canvas.getContext("2d");
     if (ctx) {
+      // JPEG has no transparency; use a white background instead of black.
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     }
 
     canvas.toBlob(
       (blob) => {
         if (blob) {
-          setCompressedSize(blob.size);
-          setCompressedUrl(URL.createObjectURL(blob));
+          showResult(blob, file, compressedName);
+        } else {
+          alert("Unable to compress this image. Please try another file.");
         }
         setProcessing(false);
       },
@@ -69,7 +99,8 @@ export default function CompressorPage() {
   const handlePdfCompress = async (file: File) => {
     setProcessing(true);
     setOriginalSize(file.size);
-    setOutputName(file.name.replace(/\.[^/.]+$/, "") + "_compressed.pdf");
+    const compressedName =
+      file.name.replace(/\.[^/.]+$/, "") + "_compressed.pdf";
 
     try {
       const pdfjsLib = await import("pdfjs-dist");
@@ -78,31 +109,43 @@ export default function CompressorPage() {
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
 
-      const doc = new jsPDF("p", "mm", "a4");
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
       const renderScale = quality < 0.5 ? 1.0 : quality < 0.8 ? 1.3 : 1.7;
+      let doc: jsPDF | null = null;
 
       for (let i = 1; i <= pdf.numPages; i++) {
-        if (i > 1) doc.addPage();
         const page = await pdf.getPage(i);
+        // Preserve each page's real size and orientation (in PDF points)
+        // instead of forcing every page into portrait A4.
+        const pageViewport = page.getViewport({ scale: 1 });
+        const pageWidth = pageViewport.width;
+        const pageHeight = pageViewport.height;
+        const orientation = pageWidth > pageHeight ? "landscape" : "portrait";
         const viewport = page.getViewport({ scale: renderScale });
 
         const canvas = document.createElement("canvas");
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas is not available");
 
-        if (ctx) {
-          await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-          const imgData = canvas.toDataURL("image/jpeg", quality);
-          doc.addImage(imgData, "JPEG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
+        await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+        const imgData = canvas.toDataURL("image/jpeg", quality);
+
+        if (!doc) {
+          doc = new jsPDF({
+            orientation,
+            unit: "pt",
+            format: [pageWidth, pageHeight],
+            compress: true,
+          });
+        } else {
+          doc.addPage([pageWidth, pageHeight], orientation);
         }
+        doc.addImage(imgData, "JPEG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
       }
 
-      const pdfBlob = doc.output("blob");
-      setCompressedSize(pdfBlob.size);
-      setCompressedUrl(URL.createObjectURL(pdfBlob));
+      if (!doc) throw new Error("PDF has no pages");
+      showResult(doc.output("blob"), file, compressedName);
     } catch {
       alert("Unable to compress this PDF. Please try another file.");
     } finally {
@@ -114,6 +157,8 @@ export default function CompressorPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setCompressedUrl("");
+    setCompressedSize(0);
+    setAlreadyOptimized(false);
     if (mode === "pdf") {
       handlePdfCompress(file);
     } else {
@@ -165,6 +210,7 @@ export default function CompressorPage() {
                 onClick={() => {
                   setMode("pdf");
                   setCompressedUrl("");
+                  setAlreadyOptimized(false);
                 }}
                 className={`py-3 rounded-xl text-sm font-bold transition cursor-pointer ${
                   mode === "pdf"
@@ -179,6 +225,7 @@ export default function CompressorPage() {
                 onClick={() => {
                   setMode("image");
                   setCompressedUrl("");
+                  setAlreadyOptimized(false);
                 }}
                 className={`py-3 rounded-xl text-sm font-bold transition cursor-pointer ${
                   mode === "image"
@@ -237,6 +284,16 @@ export default function CompressorPage() {
               />
             </label>
 
+            {mode === "pdf" && (
+              <p className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
+                Note: PDF compression renders each page as an image. It works
+                best for scanned or image-heavy PDFs, and text may no longer
+                be selectable in the compressed file. If the result is not
+                smaller than your original, we return the original file
+                instead of a larger &quot;compressed&quot; one.
+              </p>
+            )}
+
             {processing && (
               <div className="flex items-center justify-center gap-2 text-rose-600 font-bold py-6">
                 <RefreshCw className="w-5 h-5 animate-spin" /> Compressing your file...
@@ -248,10 +305,13 @@ export default function CompressorPage() {
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6">
                 <div className="flex items-center justify-between mb-4">
                   <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-600">
-                    <CheckCircle2 className="w-5 h-5" /> Compression Complete!
+                    <CheckCircle2 className="w-5 h-5" />{" "}
+                    {alreadyOptimized
+                      ? "File pehle hi optimized hai — original file ready hai"
+                      : "Compression Complete!"}
                   </span>
                   <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
-                    Saved {savedPercent}%
+                    {alreadyOptimized ? "Already optimized" : `Saved ${savedPercent}%`}
                   </span>
                 </div>
 
@@ -263,7 +323,7 @@ export default function CompressorPage() {
                     </div>
                   </div>
                   <div className="border-l border-slate-100">
-                    <div className="text-xs text-slate-400 font-semibold">Compressed Size</div>
+                    <div className="text-xs text-slate-400 font-semibold">{alreadyOptimized ? "Download Size (Original)" : "Compressed Size"}</div>
                     <div className="text-lg font-extrabold text-rose-600 mt-0.5">
                       {formatBytes(compressedSize)}
                     </div>
@@ -275,7 +335,9 @@ export default function CompressorPage() {
                   download={outputName}
                   className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-bold text-base shadow-lg shadow-rose-600/30 flex items-center justify-center gap-2.5"
                 >
-                  <Download className="w-5 h-5" /> Download Compressed File ({formatBytes(compressedSize)})
+                  <Download className="w-5 h-5" />{" "}
+                  {alreadyOptimized ? "Download Original File" : "Download Compressed File"} (
+                  {formatBytes(compressedSize)})
                 </a>
               </div>
             )}

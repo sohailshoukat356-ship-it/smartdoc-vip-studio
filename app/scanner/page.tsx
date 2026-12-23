@@ -206,6 +206,8 @@ export default function ScannerPage() {
                       className="bg-slate-50 rounded-2xl p-3 border border-slate-200 flex flex-col justify-between"
                     >
                       <div className="relative rounded-xl overflow-hidden bg-slate-200 aspect-[3/4] mb-3">
+                        {/* User-uploaded blob/data URL preview; next/image cannot optimize it. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={page.dataUrl}
                           alt={`Page ${index + 1}`}

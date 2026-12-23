@@ -106,7 +106,7 @@ export default function PdfToPptPage() {
 
       setProgress("Generating PowerPoint (.pptx) file...");
       const baseName = pdfFile.name.replace(/\.pdf$/i, "");
-      await pptx.writeFile({ fileName: `${baseName}_SmartDoc.pptx` });
+      await pptx.writeFile({ fileName: `${baseName}_SmartDocVIP.pptx` });
 
       setDoneMessage(`Successfully converted ${totalPages} page(s) into PowerPoint (.pptx)!`);
     } catch (error) {

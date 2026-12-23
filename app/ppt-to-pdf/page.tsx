@@ -168,7 +168,7 @@ export default function PptToPdfPage() {
       const a = document.createElement("a");
       const baseName = pptFile.name.replace(/\.pptx$/i, "");
       a.href = url;
-      a.download = `${baseName}_SmartDoc.pdf`;
+      a.download = `${baseName}_SmartDocVIP.pdf`;
       a.click();
       URL.revokeObjectURL(url);
 

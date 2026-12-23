@@ -70,7 +70,7 @@ export default function MergeFilesPage() {
     const margin = 50;
 
     let page = pdfDoc.addPage([595.28, 841.89]); // A4
-    let { width, height } = page.getSize();
+    const { width, height } = page.getSize();
     let y = height - margin;
 
     page.drawText(title, {
@@ -132,7 +132,7 @@ export default function MergeFilesPage() {
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
-      const strings = content.items.map((item: any) => item.str || "");
+      const strings = content.items.map((item) => ("str" in item ? item.str : ""));
       fullText += strings.join(" ") + "\n\n";
     }
     return fullText.trim();
@@ -168,7 +168,7 @@ export default function MergeFilesPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `SmartDoc_Merged_${Date.now()}.pdf`;
+        a.download = `SmartDocVIP_Merged_${Date.now()}.pdf`;
         a.click();
         URL.revokeObjectURL(url);
         setDoneMessage("Merged PDF successfully downloaded!");
@@ -211,7 +211,7 @@ export default function MergeFilesPage() {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `SmartDoc_Merged_${Date.now()}.docx`;
+        a.download = `SmartDocVIP_Merged_${Date.now()}.docx`;
         a.click();
         URL.revokeObjectURL(url);
         setDoneMessage("Merged Word (.docx) file successfully downloaded!");

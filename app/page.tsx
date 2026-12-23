@@ -57,7 +57,7 @@ export default function Home() {
     {
       title: "PDF & Image Compressor",
       badge: "SHRINK",
-      desc: "Reduce large PDF and image file sizes to KB without losing visual clarity",
+      desc: "Reduce PDF and image file sizes — best for scanned and image-heavy PDFs",
       icon: <Minimize2 className="w-7 h-7 text-white" />,
       gradient: "from-rose-500 to-orange-600",
       shadow: "shadow-rose-500/25",
@@ -119,19 +119,19 @@ export default function Home() {
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-700 flex flex-col items-center justify-center shadow-lg shadow-blue-600/30 text-white leading-none">
               <span className="font-black text-sm tracking-tighter">SD</span>
               <span className="text-[7px] font-extrabold bg-amber-400 text-slate-900 px-1 rounded mt-0.5">
-                DOC
+                VIP
               </span>
             </div>
             <div>
               <span className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-slate-900 to-blue-800 bg-clip-text text-transparent">
-                SmartDoc
+                SmartDoc VIP
               </span>
             </div>
           </div>
 
           <div className="hidden sm:flex items-center gap-4 text-xs font-semibold text-slate-500">
             <span className="flex items-center gap-1.5 text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-full">
-              <ShieldCheck className="w-4 h-4" /> 100% Offline & Private
+              <ShieldCheck className="w-4 h-4" /> Browser-Based & Private
             </span>
           </div>
         </div>
@@ -145,7 +145,7 @@ export default function Home() {
               <Zap className="w-3.5 h-3.5 text-amber-400" /> Fast • Free • No Watermark
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-              Your Complete <span className="text-blue-400">Document Studio</span>
+              SmartDoc VIP — Your Complete <span className="text-blue-400">Document Studio</span>
             </h1>
             <p className="text-slate-300 mt-3 text-sm sm:text-base leading-relaxed">
               Scan, compress, merge, convert, and edit all your files effortlessly. Professional tools for PDF, Word, Excel, PPT, and Images in one unified workspace.

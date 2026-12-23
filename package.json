@@ -1,5 +1,5 @@
 {
-  "name": "my-doc-app",
+  "name": "smartdoc-vip",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,9 +9,6 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@capacitor/android": "^8.6.2",
-    "@capacitor/cli": "^8.6.2",
-    "@capacitor/core": "^8.6.2",
     "docx": "^9.15.4",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.2",
